@@ -85,27 +85,31 @@
     const setP = () => { if (pinching() || pinched) return; document.documentElement.style.setProperty('--p', Math.min(1, scrollY / innerHeight).toFixed(3)); };
     addEventListener('scroll', setP, { passive: true }); addEventListener('resize', setP); setP();
 
+    const root = document.documentElement;
     const jTop = () => document.getElementById('journeys').offsetTop - 56;
-    let lastY = scrollY, dir = 0, touching = false, timer, target = null;
-    let glideAt = 0;
-    const glide = to => { target = to; glideAt = Date.now(); scrollTo({ top: to, behavior: 'smooth' }); };
-    const handOver = () => { target = null; };
-    addEventListener('wheel', handOver, { passive: true });
-    const queue = () => { clearTimeout(timer); timer = setTimeout(settle, 160); };
-    addEventListener('touchstart', e => { touching = true; handOver(); if (e.touches.length === 1 && !zoomed() && Date.now() > pinchUntil) pinched = false; }, { passive: true });
-    addEventListener('touchend', e => { touching = e.touches.length > 0; if (!touching) queue(); }, { passive: true });
-    addEventListener('touchcancel', e => { touching = e.touches.length > 0; }, { passive: true });
-    addEventListener('scroll', () => { const y = scrollY; if (y !== lastY) dir = y > lastY ? 1 : -1; lastY = y; queue(); }, { passive: true });
-    function settle() {
-      if (touching || zoomed()) return;
-      if (pinching()) return queue();
-      if (pinched) return;
+    let touching = false, wheeling = 0, gliding = null;
+    const lock = on => root.classList.toggle('lockj', on);
+    const nosnap = on => root.classList.toggle('nosnap', on);
+    function onScroll() {
       const y = scrollY, j = jTop();
-      if (target !== null) { if (Math.abs(y - target) > 2 && Date.now() - glideAt < 1500) return queue(); target = null; return; }
-      if (y <= 1 || y >= j - 1) return;
-      const f = y / j;
-      glide(dir > 0 ? (f > 0.1 ? j : 0) : (f < 0.35 ? 0 : j));
+      if (gliding !== null) { if (Math.abs(y - gliding) <= 2) { gliding = null; nosnap(pinching() || pinched); } else return; }
+      if (y >= j - 2) lock(true);
+      else if (y <= 2) lock(false);
+      else if ((touching || Date.now() - wheeling < 200) && y < j * 0.35) lock(false);
     }
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('wheel', () => { wheeling = Date.now(); gliding = null; }, { passive: true });
+    addEventListener('touchstart', e => {
+      touching = true; gliding = null;
+      if (e.touches.length > 1) nosnap(true);
+      else if (!zoomed() && Date.now() > pinchUntil && pinched) { pinched = false; nosnap(false); }
+    }, { passive: true });
+    addEventListener('touchmove', e => { if (e.touches.length > 1) nosnap(true); }, { passive: true });
+    addEventListener('touchend', e => { touching = e.touches.length > 0; }, { passive: true });
+    addEventListener('touchcancel', e => { touching = e.touches.length > 0; }, { passive: true });
+    if (vv) vv.addEventListener('resize', () => { if (pinched) nosnap(true); });
+    const glide = to => { gliding = to; nosnap(true); lock(to > 0); scrollTo({ top: to, behavior: 'smooth' }); setTimeout(() => { if (gliding === to) { gliding = null; nosnap(pinching() || pinched); } }, 1500); };
+    onScroll();
 
     document.querySelector('.side .who').addEventListener('click', e => {
       e.preventDefault(); history.replaceState(null, '', location.pathname); glide(0);
