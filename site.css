@@ -94,7 +94,7 @@ html:has(body.home) { scroll-snap-type: y mandatory; scroll-padding-top: 56px; s
 html.nosnap { scroll-snap-type: none !important; }
 .home .cover { scroll-snap-align: start; }
 html.lockj .home .cover { scroll-snap-align: none; }
-.home #journeys { scroll-snap-align: start; }
+.home #journeys { scroll-snap-align: start; scroll-margin-top: calc(24px - 10vh); }
 .home footer { scroll-snap-align: end; }
 
 :root { --p: 0; }

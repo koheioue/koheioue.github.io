@@ -58,11 +58,12 @@
       sessionStorage.setItem('strips', JSON.stringify(strips().map(s => s.scrollLeft)));
       history.replaceState(null, '', '#journeys');
     });
+    const snapY = () => { const J = document.getElementById('journeys'), row = J.querySelector('.yearrow'); return J.offsetTop + (row ? row.offsetTop : 0) - 56 - 24; };
     const restore = () => {
       if (location.hash !== '#journeys') return;
       const root = document.documentElement, prev = root.style.scrollBehavior;
       root.style.scrollBehavior = 'auto';
-      scrollTo(0, document.getElementById('journeys').offsetTop - 56);
+      scrollTo(0, snapY());
       root.style.scrollBehavior = prev;
       const saved = JSON.parse(sessionStorage.getItem('strips') || '[]');
       strips().forEach((s, i) => { if (saved[i]) s.scrollLeft = saved[i]; });
@@ -86,7 +87,7 @@
     addEventListener('scroll', setP, { passive: true }); addEventListener('resize', setP); setP();
 
     const root = document.documentElement;
-    const jTop = () => document.getElementById('journeys').offsetTop - 56;
+    const jTop = snapY;
     let touching = false, wheeling = 0, gliding = null;
     const lock = on => root.classList.toggle('lockj', on);
     const nosnap = on => root.classList.toggle('nosnap', on);
