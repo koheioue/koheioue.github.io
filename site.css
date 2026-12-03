@@ -90,10 +90,7 @@ footer { padding: 40px 28px 60px; display: flex; justify-content: space-between;
 .arrive { animation: arrive .8s ease both; }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 
-html:has(body.home) { scroll-snap-type: y mandatory; scroll-padding-top: 56px; scroll-behavior: smooth; }
-.home .cover { scroll-snap-align: start; }
-.home #journeys { scroll-snap-align: start; }
-.home footer { scroll-snap-align: end; }
+html:has(body.home) { scroll-behavior: smooth; }
 
 :root { --p: 0; }
 .home .cover { position: sticky; top: 0; z-index: 0; overflow: hidden; }

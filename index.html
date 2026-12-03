@@ -74,6 +74,21 @@
     const setP = () => document.documentElement.style.setProperty('--p', Math.min(1, scrollY / innerHeight).toFixed(3));
     addEventListener('scroll', setP, { passive: true }); addEventListener('resize', setP); setP();
 
+    const jTop = () => document.getElementById('journeys').offsetTop - 56;
+    const zoomed = () => window.visualViewport && visualViewport.scale > 1.01;
+    let lastY = scrollY, dir = 0, touching = false, timer;
+    const queue = () => { clearTimeout(timer); timer = setTimeout(settle, 160); };
+    addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    addEventListener('touchend', () => { touching = false; queue(); }, { passive: true });
+    addEventListener('scroll', () => { const y = scrollY; if (y !== lastY) dir = y > lastY ? 1 : -1; lastY = y; queue(); }, { passive: true });
+    function settle() {
+      if (touching || zoomed()) return;
+      const y = scrollY, j = jTop();
+      if (y <= 1 || y >= j - 1) return;
+      const f = y / j;
+      scrollTo({ top: dir > 0 ? (f > 0.1 ? j : 0) : (f < 0.35 ? 0 : j), behavior: 'smooth' });
+    }
+
     document.querySelector('.side .who').addEventListener('click', e => {
       e.preventDefault(); history.replaceState(null, '', location.pathname); scrollTo({ top: 0, behavior: 'smooth' });
     });
