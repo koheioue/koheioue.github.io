@@ -380,7 +380,22 @@ async function signedJpeg(f, edge, year) {
 const AUTHOR_ID = { name: 'koheioue', email: '137737330+koheioue@users.noreply.github.com' };
 localStorage.removeItem('curate.githubKey');
 let TOKEN = null;
-function keyUI() { const has = !!localStorage.getItem(KEY); $('keySetup').classList.toggle('hidden', has); $('keyUnlock').classList.toggle('hidden', !has); }
+function keyUI() { const has = !!localStorage.getItem(KEY); $('keySetup').classList.toggle('hidden', has); $('keyUnlock').classList.toggle('hidden', !has);
+  $('regForm').classList.toggle('hidden', has); $('regDone').classList.toggle('hidden', !has); }
+$('regBox').addEventListener('submit', e => e.preventDefault());
+$('regBtn').onclick = async () => {
+  const tok = $('regToken').value.trim(), p1 = $('regPass1').value, p2 = $('regPass2').value;
+  if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(tok)) return alert('Fine-grained token（github_pat_ で始まる鍵）を貼ってください');
+  if (p1.length < 10) return alert('合言葉は10文字以上にしてください');
+  if (p1 !== p2) return alert('合言葉が一致しません');
+  $('regBtn').disabled = true; $('regLog').textContent = 'GitHub で鍵を確かめています';
+  try {
+    TOKEN = tok; await checkKey(); await seal(tok, p1);
+    ['regToken', 'regPass1', 'regPass2'].forEach(id => { $(id).value = ''; });
+    $('regLog').textContent = '登録しました'; keyUI();
+  } catch (err) { $('regLog').textContent = `エラー: ${err.message}`; }
+  finally { TOKEN = null; $('regBtn').disabled = false; }
+};
 $('keyChange').onclick = () => { if (confirm('この端末に保存した GitHub の鍵を消します。GitHub 側の鍵も不要なら、GitHub の設定で削除してください。')) { localStorage.removeItem(KEY); keyUI(); } };
 
 const te = new TextEncoder();

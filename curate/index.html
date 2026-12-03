@@ -104,6 +104,20 @@
       <div class="prog hidden" id="prog1"></div>
       <div class="log" id="log1"></div>
     </div>
+    <form class="phone-only" id="regBox" autocomplete="on">
+      <input type="text" name="username" autocomplete="username" value="koheioue-curate" class="sr" tabindex="-1" aria-hidden="true">
+      <div id="regForm">
+        <label>GitHub の鍵を登録する（最初の1回だけ）</label>
+        <input id="regToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input id="regPass1" type="password" placeholder="合言葉（10文字以上）" autocomplete="new-password" style="margin-top:8px">
+        <input id="regPass2" type="password" placeholder="合言葉をもう一度" autocomplete="new-password" style="margin-top:8px">
+        <div class="actions"><button type="button" class="primary" id="regBtn">登録する</button></div>
+        <p class="hint">鍵が使えることを確かめてから、合言葉で暗号化してこの iPhone に保存します。期限が切れるまでずっと使えます。</p>
+      </div>
+      <p class="hint" id="regDone">GitHub の鍵：この iPhone に登録済み</p>
+      <div class="log" id="regLog"></div>
+    </form>
+
     <div id="editBox">
       <label>今ある旅を選び直す（1つの旅は15枚まで）</label>
       <div class="triplist" id="tripList"></div>
