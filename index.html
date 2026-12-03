@@ -59,6 +59,21 @@
       history.replaceState(null, '', '#journeys');
     });
     const snapY = () => { const J = document.getElementById('journeys'), row = J.querySelector('.yearrow'); return J.offsetTop + (row ? row.offsetTop : 0) - 56 - 24; };
+    const fit = () => {
+      const J = document.getElementById('journeys'), F = document.querySelector('footer'), root = document.documentElement;
+      root.style.removeProperty('--fh-fit'); J.style.minHeight = '';
+      const foot = F ? F.offsetHeight : 0, rows = J.querySelectorAll('.film').length;
+      const over = J.offsetTop + J.offsetHeight + foot - innerHeight - snapY();
+      if (over > 0) {
+        const fh = J.querySelector('.film .frame') ? J.querySelector('.film .frame').offsetHeight : 0;
+        const nf = fh - Math.ceil(over / Math.max(rows, 1));
+        if (!rows || nf < Math.max(110, fh * 0.55)) return;
+        root.style.setProperty('--fh-fit', nf + 'px');
+      }
+      const need = innerHeight + snapY() - J.offsetTop - foot;
+      if (J.offsetHeight < need) J.style.minHeight = Math.ceil(need) + 1 + 'px';
+    };
+    fit(); addEventListener('resize', fit); addEventListener('load', fit);
     const restore = () => {
       if (location.hash !== '#journeys') return;
       const root = document.documentElement, prev = root.style.scrollBehavior;

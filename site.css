@@ -25,7 +25,9 @@ img { display: block; }
 .cover { height: 100vh; height: 100svh; display: flex; align-items: center; justify-content: center;
   padding: calc(56px + 5vh) 8vw 7vh; }
 .cover img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
-.home .index { padding-top: 10vh; }
+.home .index { padding-top: 10vh; padding-bottom: 32px; }
+.home .yearrow:last-child { margin-bottom: 0; }
+.home footer { padding-top: 20px; padding-bottom: 28px; }
 
 .index { padding: 16vh 0 8vh 28px; }
 .yearrow { margin-bottom: 8vh; }
@@ -41,7 +43,7 @@ img { display: block; }
   display: inline-flex; gap: 5px; background: #0c0c0c; padding: 44px 5px; position: relative; margin-right: 28px; }
 .film::before, .film::after { content: ''; position: absolute; left: 0; right: 0; height: 20px; background: var(--hole) repeat-x; }
 .film::before { top: 20px; } .film::after { bottom: 20px; }
-.film { --fh: clamp(170px, 24vh, 300px); }
+.film { --fh: var(--fh-fit, clamp(170px, 24vh, 300px)); }
 .film .item { display: block; position: relative; flex: 0 0 auto; width: calc(var(--fh) * 1.5); }
 .film .frame { position: relative; overflow: hidden; background: #000; width: 100%; height: var(--fh); }
 .film .frame img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; transition: opacity .3s; }
@@ -63,7 +65,7 @@ img { display: block; }
   .rowhead { padding-right: 16px; margin-bottom: 12px; }
   .year { font-size: 36px; }
   .arrows { display: none; }
-  .film { --fh: 150px; }
+  .film { --fh: var(--fh-fit, 150px); }
 }
 
 .trip-head { min-height: 78vh; padding: 22vh 28px 8vh; display: grid; grid-template-columns: 1fr minmax(0, 520px); gap: 40px; align-items: end; }
