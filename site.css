@@ -94,7 +94,7 @@ html:has(body.home) { scroll-behavior: smooth; }
 
 :root { --p: 0; }
 .home .cover { position: sticky; top: 0; z-index: 0; overflow: hidden; }
-.home .cover img { transform: scale(calc(1 - var(--p) * .08)); opacity: calc(1 - var(--p) * .6); transform-origin: 50% 40%; will-change: transform, opacity; }
+.home .cover img { transform: scale(calc(1 - var(--p) * .08)); opacity: calc(1 - var(--p) * .6); transform-origin: 50% 40%; will-change: transform, opacity; transition: opacity .25s linear, transform .25s linear; }
 .home #journeys, .home footer { position: relative; z-index: 1; background: #000; }
 .reveal { opacity: 0; transform: translateY(28px);
   transition: opacity .9s cubic-bezier(.2, .7, .2, 1), transform .9s cubic-bezier(.2, .7, .2, 1); }

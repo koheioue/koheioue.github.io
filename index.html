@@ -81,9 +81,8 @@
     if (vv) vv.addEventListener('resize', () => {
       if (Math.abs(vv.scale - lastScale) < 0.001) return;
       lastScale = vv.scale; pinchUntil = Date.now() + 700; pinched = true;
-      clearTimeout(vv._t); vv._t = setTimeout(() => setP(), 750);
     });
-    const setP = () => { if (pinching()) return; document.documentElement.style.setProperty('--p', Math.min(1, scrollY / innerHeight).toFixed(3)); };
+    const setP = () => { if (pinching() || pinched) return; document.documentElement.style.setProperty('--p', Math.min(1, scrollY / innerHeight).toFixed(3)); };
     addEventListener('scroll', setP, { passive: true }); addEventListener('resize', setP); setP();
 
     const jTop = () => document.getElementById('journeys').offsetTop - 56;
@@ -93,7 +92,7 @@
     const handOver = () => { target = null; };
     addEventListener('wheel', handOver, { passive: true });
     const queue = () => { clearTimeout(timer); timer = setTimeout(settle, 160); };
-    addEventListener('touchstart', e => { touching = true; handOver(); if (e.touches.length === 1 && !zoomed()) pinched = false; }, { passive: true });
+    addEventListener('touchstart', e => { touching = true; handOver(); if (e.touches.length === 1 && !zoomed() && Date.now() > pinchUntil) pinched = false; }, { passive: true });
     addEventListener('touchend', e => { touching = e.touches.length > 0; if (!touching) queue(); }, { passive: true });
     addEventListener('touchcancel', e => { touching = e.touches.length > 0; }, { passive: true });
     addEventListener('scroll', () => { const y = scrollY; if (y !== lastY) dir = y > lastY ? 1 : -1; lastY = y; queue(); }, { passive: true });
