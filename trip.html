@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kohei Oue</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <nav class="side">
+    <a class="who" href="index.html">Kohei Oue</a>
+    <a href="index.html#journeys">Photography</a>
+    <a href="about.html">About</a>
+  </nav>
+
+  <main id="main"></main>
+
+  <script src="data.js"></script>
+  <script src="site.js"></script>
+  <script>
+    const T = window.TRIPS;
+    const slug = new URLSearchParams(location.search).get('t') || T[0].slug;
+    const i = Math.max(0, T.findIndex(t => t.slug === slug)), t = T[i], nx = T[(i + 1) % T.length];
+    document.title = `${t.title} — Kohei Oue`;
+    const N = t.photos.length;
+    document.getElementById('main').innerHTML = `
+      <section class="trip-head">
+        <h1>${esc(t.title)}</h1>
+        <div>
+          <div class="meta">
+            <span class="data">${t.start.slice(0, 4)} — No.${String(T.filter(x => x.start.slice(0, 4) === t.start.slice(0, 4) && x.start <= t.start && (x.start < t.start || x.slug <= t.slug)).length).padStart(2, '0')}</span>
+            <span class="data">${fmtRange(t.start, t.end)}</span>
+          </div>
+          <p class="lead">${esc(t.text)}</p>
+        </div>
+      </section>
+      <section class="photos">
+        ${t.photos.map((p, k) => `<img class="reveal" src="${src(p)}"${p.w ? ` width="${p.w}" height="${p.h}"` : ''} loading="${k < 2 ? 'eager' : 'lazy'}" alt="">`).join('')}
+      </section>
+      <a class="next" href="trip.html?t=${nx.slug}">
+        <div class="data">Next journey · ${fmtRange(nx.start, nx.end)}</div>
+        <div class="t">${esc(nx.title)}</div>
+      </a>` + FOOT;
+    revealOnScroll();
+  </script>
+</body>
+</html>

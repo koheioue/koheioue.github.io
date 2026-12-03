@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Curate">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Curate — Kohei Oue</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; color: #e8e8e8; min-height: 100%; }
+  body { font: 300 15px/1.7 'Hiragino Mincho ProN', 'Yu Mincho', serif; -webkit-font-smoothing: antialiased; }
+  body.loading main { visibility: hidden; }
+  body.phone .mac, body:not(.phone) .phone-only { display: none !important; }
+  header { display: flex; align-items: center; justify-content: space-between; height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 20px 0; color: #9a9a9a; font-size: 14px; }
+  header b { color: #e8e8e8; font-weight: 400; }
+  main { padding: 0 20px calc(40px + env(safe-area-inset-bottom)); max-width: 980px; margin: 0 auto; }
+  h1 { font-weight: 300; font-size: 28px; margin: 6vh 0 24px; }
+  label { display: block; color: #9a9a9a; font-size: 13px; margin: 18px 0 6px; }
+  input, textarea { width: 100%; background: #111; border: 1px solid #2a2a2a; color: #e8e8e8; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 6px; }
+  ::placeholder { color: #4a4a4a; opacity: 1; }
+  textarea { min-height: 70px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button, .btn { display: inline-block; font: inherit; background: none; color: #e8e8e8; border: 1px solid #444; border-radius: 999px; padding: 10px 22px; cursor: pointer; }
+  button.primary, .btn.primary { background: #e8e8e8; color: #000; border-color: #e8e8e8; }
+  button:disabled, .btn.disabled { opacity: .4; cursor: default; pointer-events: none; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  .log { margin-top: 20px; color: #9a9a9a; font-size: 13px; white-space: pre-line; }
+  .hidden { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .hint { color: #777; font-size: 13px; margin-top: 6px; }
+  .prog { margin-top: 22px; }
+  .prog .label { display: flex; justify-content: space-between; color: #bdbdbd; font-size: 13px; }
+  .prog .label b { color: #f2a531; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .prog .track { height: 3px; background: #222; margin-top: 8px; border-radius: 2px; overflow: hidden; }
+  .prog .bar { height: 100%; width: 0; background: #f2a531; transition: width .4s ease; }
+  .done-link { display: inline-block; margin-top: 14px; color: #f2a531; text-decoration: underline; text-underline-offset: 4px; }
+  .hint a { color: #bbb; text-decoration: underline; text-underline-offset: 3px; }
+
+  .deck { position: relative; height: calc(100svh - 56px - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); margin-top: 8px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: transform .25s ease, opacity .25s ease; }
+  .card img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; -webkit-touch-callout: none; }
+  .stamp { position: absolute; top: 18px; padding: 4px 12px; border: 1px solid; border-radius: 4px; font-size: 14px; opacity: 0; }
+  .stamp.keep { left: 18px; color: #f2a531; } .stamp.skip { right: 18px; color: #888; }
+  .controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
+  .controls button { flex: 1; max-width: 140px; white-space: nowrap; padding: 10px 0; }
+  .controls #prev, .controls #next { flex: 0 0 44px; height: 44px; padding: 0; font-size: 20px; }
+
+  .viewbar { display: flex; align-items: center; gap: 16px; color: #9a9a9a; font-size: 13px; margin-top: 6px; }
+  .viewbar span:nth-child(2) { margin-left: auto; }
+  .viewbar b { color: #f2a531; font-weight: 400; }
+  .viewbar button { padding: 4px 14px; font-size: 13px; }
+  .badge { position: absolute; left: 12px; top: 12px; font-size: 13px; padding: 2px 10px; border-radius: 4px; }
+  .badge.keep { background: #f2a531; color: #000; } .badge.skip { border: 1px solid #666; color: #999; }
+  .pickgrid figure.keep img { outline: 2px solid #f2a531; outline-offset: -2px; }
+  .pickgrid figure.skip img { opacity: .35; }
+  .pickgrid img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .pickgrid figure .open { position: absolute; right: 6px; bottom: 4px; color: #fff; text-shadow: 0 0 4px #000; font-size: 15px; }
+  .pickgrid figure .n { position: absolute; left: 6px; bottom: 4px; color: #fff; text-shadow: 0 0 4px #000; font-size: 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 12px; }
+  .grid figure { position: relative; cursor: pointer; }
+  .grid img { width: 100%; aspect-ratio: 3/2; object-fit: cover; display: block; }
+  .grid figure.cover::after { content: 'cover'; position: absolute; left: 6px; top: 6px; font-size: 12px; color: #000; background: #f2a531; padding: 0 6px; border-radius: 3px; }
+  .grid figure .x { position: absolute; right: 6px; top: 4px; color: #fff; font-size: 16px; text-shadow: 0 0 4px #000; }
+  .keyline { display: flex; gap: 12px; align-items: baseline; color: #9a9a9a; font-size: 13px; margin-top: 18px; }
+  .keyline button { padding: 2px 12px; font-size: 13px; }
+  @media (max-width: 480px) { .grid { grid-template-columns: repeat(3, 1fr); gap: 4px; } }
+</style>
+</head>
+<body class="loading">
+<header><b>Curate</b><span id="step">1 / 3</span></header>
+<main>
+
+  <section id="s1">
+    <h1>どの旅にしますか</h1>
+    <div class="phone-only">
+      <label class="btn primary" id="pickBtn" style="margin:0">写真を選ぶ<input type="file" id="pick" accept="image/*" multiple hidden></label>
+      <p class="hint" style="margin-top:14px">選択画面の「アルバム」→「お気に入り」から、旅の写真をまとめて選んでください。多めで大丈夫です。このあとスワイプで絞ります。</p>
+      <div class="prog hidden" id="prog1p"></div>
+      <div class="log" id="log1p"></div>
+    </div>
+    <div class="mac">
+      <div class="row">
+        <div><label>はじまりの日</label><input type="date" id="start"></div>
+        <div><label>おわりの日</label><input type="date" id="end"></div>
+      </div>
+      <p class="hint">この期間に「お気に入り」に入れた写真を、写真アプリから集めます。</p>
+      <div class="actions"><button class="primary" id="gather">写真を集める</button></div>
+      <div class="prog hidden" id="prog1"></div>
+      <div class="log" id="log1"></div>
+    </div>
+  </section>
+
+  <section id="s2" class="hidden">
+    <div class="viewbar">
+      <span id="pos"></span>
+      <span>選んだ <b id="kept">0</b> 枚（目安 10〜15）</span>
+      <button id="toggleView">一覧</button>
+    </div>
+    <div id="one">
+      <div class="deck" id="deck"></div>
+      <div class="controls">
+        <button id="prev" aria-label="前へ">‹</button>
+        <button id="skip">使わない</button>
+        <button id="keep" class="primary">使う</button>
+        <button id="next" aria-label="次へ">›</button>
+      </div>
+      <p class="hint" style="text-align:center">右にスワイプで「使う」、左で「使わない」。‹ › でいつでも前後に戻れます。</p>
+    </div>
+    <div id="all" class="hidden">
+      <p class="hint">押すと「使う／使わない」が切り替わります。長押し（または ⤢）で大きく見られます。</p>
+      <div class="grid pickgrid" id="pickgrid"></div>
+    </div>
+    <div class="actions" style="justify-content:center"><button id="toReview">選び終わる</button></div>
+  </section>
+
+  <section id="s3" class="hidden">
+    <h1>この旅のページ</h1>
+    <p class="hint">写真を押すと表紙になります。× で外せます。</p>
+    <div class="grid" id="grid"></div>
+    <label>タイトル</label><input id="title" placeholder="例）小湊鉄道 桜">
+    <label>ひとこと</label><textarea id="text" placeholder="例）千葉県、小湊鉄道。桜が満開で気持ちいい天気でした。"></textarea>
+    <div class="row">
+      <div><label>はじまりの日</label><input type="date" id="d1"></div>
+      <div><label>おわりの日</label><input type="date" id="d2"></div>
+    </div>
+    <label>URL 用の名前（年月6桁_英小文字）</label><input id="slug" placeholder="例）202604_kominatosakura" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+    <form class="phone-only" id="keyArea" autocomplete="on">
+      <input type="text" name="username" autocomplete="username" value="koheioue-curate" class="sr" tabindex="-1" aria-hidden="true">
+      <div id="keySetup">
+        <label>GitHub の鍵（最初の1回だけ）</label>
+        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <p class="hint"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained token</a> を作って貼ってください。
+          Repository access は「Only select repositories」で koheioue.github.io だけ、Permissions は Contents を「Read and write」だけ、有効期限は 90 日。</p>
+        <label>この鍵を守る合言葉（10文字以上）</label>
+        <input id="pass1" type="password" autocomplete="new-password">
+        <input id="pass2" type="password" placeholder="もう一度" autocomplete="new-password" style="margin-top:8px">
+        <p class="hint">鍵はこの合言葉で暗号化してから、この端末にだけ保存します。合言葉そのものはどこにも保存しません（iPhone の「パスワード」に保存すれば、次からは Face ID で入ります）。</p>
+      </div>
+      <div id="keyUnlock">
+        <label>合言葉</label>
+        <input id="pass" type="password" autocomplete="current-password">
+        <div class="keyline"><span>GitHub の鍵：この端末に暗号化して保存済み</span><button type="button" id="keyChange">鍵を消す</button></div>
+      </div>
+    </form>
+
+    <div class="actions">
+      <button id="back">選び直す</button>
+      <button id="save" class="mac">Mac に保存（公開しない）</button>
+      <button class="primary" id="publish">公開する</button>
+    </div>
+    <p class="hint mac">「Mac に保存」は、写真を仕上げてこのフォルダ（photos/・content/・目次）に入れるだけで、GitHub には送りません。できたページを Mac で確かめてから「公開する」を押すと送ります（写真は作り直しません）。</p>
+    <p class="hint phone-only">公開が終わるまで、この画面を開いたままにしてください。</p>
+    <div class="prog hidden" id="prog3"></div>
+    <div class="log" id="log3"></div>
+    <a class="done-link hidden" id="seeIt" target="_blank" rel="noopener">できたページを見る</a>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

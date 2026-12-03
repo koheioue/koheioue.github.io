@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — Kohei Oue</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <nav class="side">
+    <a class="who" href="index.html">Kohei Oue</a>
+    <a href="index.html#journeys">Photography</a>
+    <a href="about.html">About</a>
+  </nav>
+
+  <main class="about">
+    <section class="about-intro">
+      <h1>Kohei Oue</h1>
+      <p>自転車と共に旅をします。<br>高画質でお届けします。Wi-Fi 環境推奨です。</p>
+      <img src="assets/about.jpg" alt="">
+    </section>
+
+    <section class="about-list">
+      <h2>Journeys</h2>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <div id="foot"></div>
+  <script src="data.js"></script>
+  <script src="site.js"></script>
+  <script>
+
+    const byYear = {};
+    window.TRIPS.forEach(t => (byYear[t.start.slice(0, 4)] ||= []).push(t));
+    document.getElementById('list').innerHTML = Object.keys(byYear).sort().reverse().map(y => `
+      <div class="yr"><div class="y">${y}</div><ul>` +
+        [...byYear[y]].reverse().map(t => `<li><a href="trip.html?t=${t.slug}"><span class="d">${fmtRange(t.start, t.end).slice(5)}</span><span class="t2">${esc(t.title)}</span></a></li>`).join('') +
+      `</ul></div>`).join('');
+    document.getElementById('foot').outerHTML = FOOT;
+  </script>
+</body>
+</html>
