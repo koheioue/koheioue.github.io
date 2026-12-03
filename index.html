@@ -76,21 +76,29 @@
 
     const jTop = () => document.getElementById('journeys').offsetTop - 56;
     const zoomed = () => window.visualViewport && visualViewport.scale > 1.01;
-    let lastY = scrollY, dir = 0, touching = false, timer;
+    let lastY = scrollY, dir = 0, touching = false, timer, target = null;
+    let glideAt = 0;
+    const glide = to => { target = to; glideAt = Date.now(); scrollTo({ top: to, behavior: 'smooth' }); };
+    const handOver = () => { target = null; };
+    addEventListener('wheel', handOver, { passive: true });
     const queue = () => { clearTimeout(timer); timer = setTimeout(settle, 160); };
-    addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    addEventListener('touchstart', () => { touching = true; handOver(); }, { passive: true });
     addEventListener('touchend', () => { touching = false; queue(); }, { passive: true });
     addEventListener('scroll', () => { const y = scrollY; if (y !== lastY) dir = y > lastY ? 1 : -1; lastY = y; queue(); }, { passive: true });
     function settle() {
       if (touching || zoomed()) return;
       const y = scrollY, j = jTop();
+      if (target !== null) { if (Math.abs(y - target) > 2 && Date.now() - glideAt < 1500) return queue(); target = null; return; }
       if (y <= 1 || y >= j - 1) return;
       const f = y / j;
-      scrollTo({ top: dir > 0 ? (f > 0.1 ? j : 0) : (f < 0.35 ? 0 : j), behavior: 'smooth' });
+      glide(dir > 0 ? (f > 0.1 ? j : 0) : (f < 0.35 ? 0 : j));
     }
 
     document.querySelector('.side .who').addEventListener('click', e => {
-      e.preventDefault(); history.replaceState(null, '', location.pathname); scrollTo({ top: 0, behavior: 'smooth' });
+      e.preventDefault(); history.replaceState(null, '', location.pathname); glide(0);
+    });
+    document.querySelector('.side a[href="#journeys"]').addEventListener('click', e => {
+      e.preventDefault(); glide(jTop());
     });
   </script>
 </body>
