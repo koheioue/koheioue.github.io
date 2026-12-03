@@ -109,7 +109,7 @@
       <input type="text" name="username" autocomplete="username" value="koheioue-curate" class="sr" tabindex="-1" aria-hidden="true">
       <div id="regForm">
         <label>GitHub の鍵を登録する（最初の1回だけ）</label>
-        <input id="regToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input id="regToken" type="text" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <div class="actions"><button type="button" class="primary" id="regBtn">登録する</button></div>
         <p class="hint">鍵が使えることを確かめてから、この iPhone の中だけで使える暗号で保存します。期限が切れるまで、貼り直さずにずっと使えます。</p>
       </div>
@@ -162,7 +162,7 @@
       <input type="text" name="username" autocomplete="username" value="koheioue-curate" class="sr" tabindex="-1" aria-hidden="true">
       <div id="keySetup">
         <label>GitHub の鍵（最初の1回だけ）</label>
-        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input id="token" type="text" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <p class="hint"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained token</a> を作って貼ってください。
           Repository access は「Only select repositories」で koheioue.github.io だけ、Permissions は Contents を「Read and write」だけ、有効期限は 90 日。</p>
       </div>
@@ -184,6 +184,6 @@
   </section>
 </main>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
