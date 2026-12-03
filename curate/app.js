@@ -388,8 +388,9 @@ $('regBtn').onclick = async () => {
   try {
     TOKEN = tok; await checkKey(); await seal(tok);
     $('regToken').value = '';
-    $('regLog').textContent = '登録しました'; keyUI();
-  } catch (err) { $('regLog').textContent = `エラー: ${err.message}`; }
+    $('regLog').textContent = ''; keyUI();
+    alert('登録できました。この iPhone で、期限が切れるまでずっと使えます。');
+  } catch (err) { $('regLog').textContent = `エラー: ${err.message}`; alert(`登録できませんでした。\n${err.message}`); }
   finally { TOKEN = null; $('regBtn').disabled = false; }
 };
 $('keyChange').onclick = () => { if (confirm('この端末に保存した GitHub の鍵を消します。GitHub 側の鍵も不要なら、GitHub の設定で削除してください。')) { localStorage.removeItem(KEY); keyUI(); } };

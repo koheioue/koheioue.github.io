@@ -43,6 +43,7 @@
   .triplist button span:last-child { color: #8a8a8a; white-space: nowrap; }
   .triplist button.over span:last-child { color: #f2a531; }
   #editBox { margin-top: 9vh; }
+  .regdone { margin-top: 28px; color: #f2a531; font-size: 15px; }
   .prog { margin-top: 22px; }
   .prog .label { display: flex; justify-content: space-between; color: #bdbdbd; font-size: 13px; }
   .prog .label b { color: #f2a531; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -112,7 +113,7 @@
         <div class="actions"><button type="button" class="primary" id="regBtn">登録する</button></div>
         <p class="hint">鍵が使えることを確かめてから、この iPhone の中だけで使える暗号で保存します。期限が切れるまで、貼り直さずにずっと使えます。</p>
       </div>
-      <p class="hint" id="regDone">GitHub の鍵：この iPhone に登録済み</p>
+      <p id="regDone" class="regdone">✓ GitHub の鍵はこの iPhone に登録済みです</p>
       <div class="log" id="regLog"></div>
     </form>
 
@@ -183,6 +184,6 @@
   </section>
 </main>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
