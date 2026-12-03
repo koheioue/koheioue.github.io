@@ -109,10 +109,8 @@
       <div id="regForm">
         <label>GitHub の鍵を登録する（最初の1回だけ）</label>
         <input id="regToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <input id="regPass1" type="password" placeholder="合言葉（10文字以上）" autocomplete="new-password" style="margin-top:8px">
-        <input id="regPass2" type="password" placeholder="合言葉をもう一度" autocomplete="new-password" style="margin-top:8px">
         <div class="actions"><button type="button" class="primary" id="regBtn">登録する</button></div>
-        <p class="hint">鍵が使えることを確かめてから、合言葉で暗号化してこの iPhone に保存します。期限が切れるまでずっと使えます。</p>
+        <p class="hint">鍵が使えることを確かめてから、この iPhone の中だけで使える暗号で保存します。期限が切れるまで、貼り直さずにずっと使えます。</p>
       </div>
       <p class="hint" id="regDone">GitHub の鍵：この iPhone に登録済み</p>
       <div class="log" id="regLog"></div>
@@ -166,15 +164,9 @@
         <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <p class="hint"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained token</a> を作って貼ってください。
           Repository access は「Only select repositories」で koheioue.github.io だけ、Permissions は Contents を「Read and write」だけ、有効期限は 90 日。</p>
-        <label>この鍵を守る合言葉（10文字以上）</label>
-        <input id="pass1" type="password" autocomplete="new-password">
-        <input id="pass2" type="password" placeholder="もう一度" autocomplete="new-password" style="margin-top:8px">
-        <p class="hint">鍵はこの合言葉で暗号化してから、この端末にだけ保存します。合言葉そのものはどこにも保存しません（iPhone の「パスワード」に保存すれば、次からは Face ID で入ります）。</p>
       </div>
       <div id="keyUnlock">
-        <label>合言葉</label>
-        <input id="pass" type="password" autocomplete="current-password">
-        <div class="keyline"><span>GitHub の鍵：この端末に暗号化して保存済み</span><button type="button" id="keyChange">鍵を消す</button></div>
+        <div class="keyline"><span>GitHub の鍵：この端末に保存済み</span><button type="button" id="keyChange">鍵を消す</button></div>
       </div>
     </form>
 

@@ -234,9 +234,7 @@ async function finish(push) {
   if (MODE === 'phone') {
     if (!localStorage.getItem(KEY)) {
       if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test($('token').value.trim())) return alert('Fine-grained token（github_pat_ で始まる鍵）を貼ってください。権限の広い古い形式の鍵は使えません');
-      if ($('pass1').value.length < 10) return alert('合言葉は10文字以上にしてください');
-      if ($('pass1').value !== $('pass2').value) return alert('合言葉が一致しません');
-    } else if (!$('pass').value) return alert('合言葉を入れてください');
+    }
   }
   if (EDIT && !push && !confirm(`「${body.title}」を ${body.keep.length} 枚に選び直します。選ばなかった ${photos.length - body.keep.length} 枚はこのフォルダから消えます（元の写真は写真アプリにあります）。よろしいですか？`)) return;
   if (push && !confirm(EDIT ? `「${body.title}」を ${body.keep.length} 枚に選び直して公開します。よろしいですか？` : `「${body.title}」を ${body.keep.length} 枚で公開します。よろしいですか？`)) return;
@@ -384,14 +382,12 @@ function keyUI() { const has = !!localStorage.getItem(KEY); $('keySetup').classL
   $('regForm').classList.toggle('hidden', has); $('regDone').classList.toggle('hidden', !has); }
 $('regBox').addEventListener('submit', e => e.preventDefault());
 $('regBtn').onclick = async () => {
-  const tok = $('regToken').value.trim(), p1 = $('regPass1').value, p2 = $('regPass2').value;
+  const tok = $('regToken').value.trim();
   if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(tok)) return alert('Fine-grained token（github_pat_ で始まる鍵）を貼ってください');
-  if (p1.length < 10) return alert('合言葉は10文字以上にしてください');
-  if (p1 !== p2) return alert('合言葉が一致しません');
   $('regBtn').disabled = true; $('regLog').textContent = 'GitHub で鍵を確かめています';
   try {
-    TOKEN = tok; await checkKey(); await seal(tok, p1);
-    ['regToken', 'regPass1', 'regPass2'].forEach(id => { $(id).value = ''; });
+    TOKEN = tok; await checkKey(); await seal(tok);
+    $('regToken').value = '';
     $('regLog').textContent = '登録しました'; keyUI();
   } catch (err) { $('regLog').textContent = `エラー: ${err.message}`; }
   finally { TOKEN = null; $('regBtn').disabled = false; }
@@ -400,22 +396,34 @@ $('keyChange').onclick = () => { if (confirm('この端末に保存した GitHub
 
 const te = new TextEncoder();
 const b64e = u8 => btoa(String.fromCharCode(...u8)), b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function passKey(pass, salt) {
-  const base = await crypto.subtle.importKey('raw', te.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, base,
-                                 { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+function deviceKey() {
+  return new Promise((ok, ng) => {
+    const req = indexedDB.open('curate', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('keys');
+    req.onerror = () => ng(req.error);
+    req.onsuccess = () => {
+      const db = req.result, get = db.transaction('keys').objectStore('keys').get('device');
+      get.onsuccess = async () => {
+        if (get.result) return ok(get.result);
+        const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        const put = db.transaction('keys', 'readwrite').objectStore('keys').put(k, 'device');
+        put.onsuccess = () => ok(k); put.onerror = () => ng(put.error);
+      };
+      get.onerror = () => ng(get.error);
+    };
+  });
 }
-async function seal(token, pass) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await passKey(pass, salt), te.encode(token)));
-  localStorage.setItem(KEY, JSON.stringify({ v: 1, salt: b64e(salt), iv: b64e(iv), ct: b64e(ct) }));
+async function seal(token) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await deviceKey(), te.encode(token)));
+  localStorage.setItem(KEY, JSON.stringify({ v: 2, iv: b64e(iv), ct: b64e(ct) }));
 }
-async function unseal(pass) {
+async function unseal() {
   const s = JSON.parse(localStorage.getItem(KEY));
   try {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(s.iv) }, await passKey(pass, b64d(s.salt)), b64d(s.ct));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(s.iv) }, await deviceKey(), b64d(s.ct));
     return new TextDecoder().decode(pt);
-  } catch { throw new Error('合言葉が違います'); }
+  } catch { localStorage.removeItem(KEY); keyUI(); throw new Error('保存した鍵を読めませんでした。もう一度登録してください'); }
 }
 
 async function checkKey() {
@@ -494,10 +502,10 @@ async function publishFromPhone(b) {
     if (!localStorage.getItem(KEY)) {
       TOKEN = $('token').value.trim();
       await checkKey();
-      await seal(TOKEN, $('pass1').value);
-      ['token', 'pass1', 'pass2'].forEach(id => { $(id).value = ''; });
+      await seal(TOKEN);
+      $('token').value = '';
     } else {
-      TOKEN = await unseal($('pass').value);
+      TOKEN = await unseal();
       await checkKey();
     }
     if (b.edit) return await repickFromPhone(b, log);
@@ -543,7 +551,7 @@ async function publishFromPhone(b) {
   } catch (err) {
     log(`エラー: ${err.message}`);
   } finally {
-    TOKEN = null; $('pass').value = '';
+    TOKEN = null;
     prog($('prog3'));
     removeEventListener('beforeunload', stay);
     lock?.release?.();
