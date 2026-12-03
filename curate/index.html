@@ -38,6 +38,11 @@
   .hidden { display: none !important; }
   .sr { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   .hint { color: #777; font-size: 13px; margin-top: 6px; }
+  .triplist { margin-top: 10px; border-top: 1px solid #1d1d1d; }
+  .triplist button { display: flex; width: 100%; justify-content: space-between; gap: 12px; border: 0; border-bottom: 1px solid #1d1d1d; border-radius: 0; padding: 12px 2px; text-align: left; }
+  .triplist button span:last-child { color: #8a8a8a; white-space: nowrap; }
+  .triplist button.over span:last-child { color: #f2a531; }
+  #editBox { margin-top: 9vh; }
   .prog { margin-top: 22px; }
   .prog .label { display: flex; justify-content: space-between; color: #bdbdbd; font-size: 13px; }
   .prog .label b { color: #f2a531; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -99,12 +104,16 @@
       <div class="prog hidden" id="prog1"></div>
       <div class="log" id="log1"></div>
     </div>
+    <div id="editBox">
+      <label>今ある旅を選び直す（1つの旅は15枚まで）</label>
+      <div class="triplist" id="tripList"></div>
+    </div>
   </section>
 
   <section id="s2" class="hidden">
     <div class="viewbar">
       <span id="pos"></span>
-      <span>選んだ <b id="kept">0</b> 枚（目安 10〜15）</span>
+      <span>選んだ <b id="kept">0</b> 枚（10〜15枚）</span>
       <button id="toggleView">一覧</button>
     </div>
     <div id="one">

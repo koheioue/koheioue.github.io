@@ -2,12 +2,14 @@
 const REPO = 'koheioue/koheioue.github.io', BRANCH = 'main', KEY = 'curate.githubKey.sealed';
 const $ = id => document.getElementById(id);
 let MODE = 'mac';
-let photos = [], i = 0, sel = {}, cover = null;
+let photos = [], i = 0, sel = {}, cover = null, EDIT = null;
+const MAX = 15;
 const keptIds = () => photos.map(p => p.id).filter(id => sel[id] === 'keep');
 $('keyArea').addEventListener('submit', e => e.preventDefault());
 const show = n => { ['s1', 's2', 's3'].forEach((s, k) => $(s).classList.toggle('hidden', k !== n - 1)); $('step').textContent = `${n} / 3`; scrollTo(0, 0); };
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
-const thumb = id => MODE === 'phone' ? photos.find(p => p.id === id).url : `/thumb/${encodeURIComponent(id)}.jpg`;
+const SITE = location.port === '8770' ? '/site/' : '/';
+const thumb = id => { const p = photos.find(q => q.id === id); return p.url || (p.src ? SITE + p.src : `/thumb/${encodeURIComponent(id)}.jpg`); };
 const oneLine = s => s.replace(/\s*\n\s*/g, ' ').trim();
 
 (async () => {
@@ -19,13 +21,14 @@ const oneLine = s => s.replace(/\s*\n\s*/g, ' ').trim();
   document.body.classList.toggle('phone', MODE === 'phone');
   document.body.classList.remove('loading');
   keyUI();
+  listTrips();
   if (MODE === 'mac') resume();
 })();
 
 const MEMO = 'curate.mac';
 const sig = () => photos.length + ':' + (photos[0] && photos[0].pid);
 setInterval(() => {
-  if (MODE !== 'mac' || !photos.length) return;
+  if (MODE !== 'mac' || !photos.length || EDIT) return;
   localStorage.setItem(MEMO, JSON.stringify({ sig: sig(), sel, cover, i,
     f: Object.fromEntries(['start', 'end', 'title', 'text', 'd1', 'd2', 'slug'].map(k => [k, $(k).value])) }));
 }, 1000);
@@ -70,7 +73,7 @@ $('gather').onclick = async () => {
   await post('/api/gather', { start, end });
   const s = await follow($('log1'), $('prog1'));
   $('gather').disabled = false;
-  photos = s.photos; i = 0; sel = {};
+  photos = s.photos; i = 0; sel = {}; EDIT = null;
   if (!photos.length) return;
   begin(start, end);
 };
@@ -80,7 +83,7 @@ $('pick').onchange = async e => {
   if (!files.length) return;
   $('pickBtn').classList.add('disabled');
   photos.forEach(p => URL.revokeObjectURL(p.url));
-  photos = []; i = 0; sel = {};
+  photos = []; i = 0; sel = {}; EDIT = null;
   for (const [k, f] of files.entries()) {
     prog($('prog1p'), '写真を読んでいます', k, files.length);
     try {
@@ -96,10 +99,34 @@ $('pick').onchange = async e => {
   begin(photos[0].taken.slice(0, 10), photos[photos.length - 1].taken.slice(0, 10));
 };
 
+let TRIPS = [];
+async function listTrips() {
+  try {
+    const src = await fetch(SITE + 'data.js', { cache: 'no-store' }).then(r => r.text());
+    TRIPS = JSON.parse(src.replace(/^window\.TRIPS=/, '').replace(/;\s*$/, ''));
+  } catch { return; }
+  $('tripList').innerHTML = TRIPS.map((t, k) => `<button type="button" data-k="${k}" class="${t.photos.length > MAX ? 'over' : ''}">
+    <span>${t.start.slice(0, 7).replace('-', '.')}　${t.title.replace(/[<&>]/g, '')}</span><span>${t.photos.length} 枚</span></button>`).join('');
+}
+$('tripList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = TRIPS[+b.dataset.k];
+  EDIT = t.slug;
+  photos = t.photos.map(p => ({ id: p.src.split('/').pop().replace('.jpg', ''), src: p.src, w: p.w, h: p.h }));
+  i = 0; sel = {};
+  if (photos.length <= MAX) photos.forEach(p => { sel[p.id] = 'keep'; });
+  begin(t.start, t.end);
+  $('title').value = t.title; $('text').value = t.text; $('slug').value = t.slug;
+  cover = t.cover.split('/').pop().replace('.jpg', '');
+};
+
 function begin(start, end) {
   $('d1').value = start; $('d2').value = end;
   if (!$('slug').value || /^\d{6}_$/.test($('slug').value)) $('slug').value = start.slice(0, 4) + start.slice(5, 7) + '_';
   cover = null;
+  $('slug').readOnly = !!EDIT;
+  $('save').textContent = EDIT ? 'Mac に保存' : 'Mac に保存（公開しない）';
+  $('publish').classList.toggle('hidden', MODE === 'mac' && !!EDIT);
   if (!$('all').classList.contains('hidden')) $('toggleView').click();
   show(2); renderDeck();
 }
@@ -182,7 +209,7 @@ function drag(card) {
   };
 }
 
-$('toReview').onclick = () => { const k = keptIds(); if (!k.length) return alert('「使う」写真がまだありません'); cover = cover && k.includes(cover) ? cover : k[0]; show(3); grid(); };
+$('toReview').onclick = () => { const k = keptIds(); if (!k.length) return alert('「使う」写真がまだありません'); if (k.length > MAX) return alert(`1つの旅は${MAX}枚までです（今 ${k.length} 枚）`); cover = cover && k.includes(cover) ? cover : k[0]; show(3); grid(); };
 $('back').onclick = () => { show(2); renderDeck(); };
 function grid() {
   $('grid').innerHTML = keptIds().map(id => `<figure data-id="${id}" class="${id === cover ? 'cover' : ''}">
@@ -202,6 +229,8 @@ async function finish(push) {
   if (body.end < body.start) return alert('おわりの日が、はじまりの日より前になっています');
   if (!/^\d{6}_[a-z0-9_]+$/.test(body.slug)) return alert('URL 用の名前は 202604_sakura のように「年月6桁_英小文字」にしてください');
   if (!body.keep.length) return alert('写真が選ばれていません');
+  if (body.keep.length > MAX) return alert(`1つの旅は${MAX}枚までです`);
+  body.edit = EDIT;
   if (MODE === 'phone') {
     if (!localStorage.getItem(KEY)) {
       if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test($('token').value.trim())) return alert('Fine-grained token（github_pat_ で始まる鍵）を貼ってください。権限の広い古い形式の鍵は使えません');
@@ -209,13 +238,14 @@ async function finish(push) {
       if ($('pass1').value !== $('pass2').value) return alert('合言葉が一致しません');
     } else if (!$('pass').value) return alert('合言葉を入れてください');
   }
-  if (push && !confirm(`「${body.title}」を ${body.keep.length} 枚で公開します。よろしいですか？`)) return;
+  if (EDIT && !push && !confirm(`「${body.title}」を ${body.keep.length} 枚に選び直します。選ばなかった ${photos.length - body.keep.length} 枚はこのフォルダから消えます（元の写真は写真アプリにあります）。よろしいですか？`)) return;
+  if (push && !confirm(EDIT ? `「${body.title}」を ${body.keep.length} 枚に選び直して公開します。よろしいですか？` : `「${body.title}」を ${body.keep.length} 枚で公開します。よろしいですか？`)) return;
   ['save', 'publish', 'back'].forEach(id => $(id).disabled = true);
   try {
     if (MODE === 'phone') await publishFromPhone(body);
     else {
       $('seeIt').classList.add('hidden');
-      await post('/api/publish', body);
+      await post(EDIT ? '/api/retrim' : '/api/publish', body);
       const s = await follow($('log3'), $('prog3'));
       if (!/エラー/.test(s.log.join(''))) { $('seeIt').href = push ? `https://koheioue.github.io/trip.html?t=${body.slug}` : `/site/trip.html?t=${body.slug}`; $('seeIt').classList.remove('hidden'); }
     }
@@ -226,7 +256,7 @@ async function finish(push) {
 $('save').onclick = () => finish(false);
 $('publish').onclick = () => finish(true);
 
-const AUTHOR = 'Kohei Oue', LONG_EDGE = 2400, COVER_EDGE = 1200, QUALITY = .88;
+const AUTHOR = 'Kohei Oue', LONG_EDGE = 3840, COVER_EDGE = 1200, QUALITY = .92;
 const rights = y => `Copyright ${y} ${AUTHOR}. All rights reserved. Not licensed for AI/ML training or data mining.`;
 const xmp = y => `<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
@@ -395,6 +425,48 @@ const b64 = u8 => new Promise(ok => { const fr = new FileReader(); fr.onload = (
 const blobOf = async u8 => (await gh('/git/blobs', { method: 'POST', body: { content: await b64(u8), encoding: 'base64' } })).sha;
 const textBlob = async s => (await gh('/git/blobs', { method: 'POST', body: { content: s, encoding: 'utf-8' } })).sha;
 
+async function commitTree(files, message, edit) {
+  for (let attempt = 1; ; attempt++) {
+    const head = (await gh(`/git/ref/heads/${BRANCH}`)).object.sha;
+    const base = (await gh(`/git/commits/${head}`)).tree.sha;
+    const src = await gh(`/contents/data.js?ref=${head}`, { raw: true });
+    const trips = JSON.parse(src.replace(/^window\.TRIPS=/, '').replace(/;\s*$/, ''));
+    edit(trips);
+    trips.sort((x, y) => (x.start + x.slug < y.start + y.slug ? 1 : -1));
+    const data = `window.TRIPS=${JSON.stringify(trips, null, 1)};\n`;
+    const t = await gh('/git/trees', { method: 'POST', body: { base_tree: base,
+      tree: [...files, { path: 'data.js', mode: '100644', type: 'blob', sha: await textBlob(data) }] } });
+    const c = await gh('/git/commits', { method: 'POST', body: { message, tree: t.sha, parents: [head], author: AUTHOR_ID, committer: AUTHOR_ID } });
+    try { await gh(`/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: { sha: c.sha } }); return; }
+    catch (err) { if (attempt >= 2) throw err; }
+  }
+}
+
+async function repickFromPhone(b, log) {
+  const old = TRIPS.find(t => t.slug === b.slug);
+  const kept = b.keep.map(id => photos.find(p => p.id === id));
+  const files = [];
+  const date = b.start === b.end ? b.start : `${b.start} ~ ${b.end}`;
+  files.push({ path: `content/${b.slug}.txt`, mode: '100644', type: 'blob',
+               sha: await textBlob(`title: ${b.title}\ndate: ${date}\ncover: ${b.cover}\ntext: ${b.text}\nkeep: ${b.keep.join(' ')}\n`) });
+  const coverSrc = `photos/${b.slug}/${b.cover}.jpg`;
+  if (coverSrc !== old.cover) {
+    prog($('prog3'), '目次用の表紙を作っています', 0, 1);
+    const blob = await fetch(SITE + coverSrc).then(r => r.blob());
+    const sm = await signedJpeg(new File([blob], 'cover.jpg', { type: 'image/jpeg' }), COVER_EDGE, +b.start.slice(0, 4));
+    files.push({ path: `covers/${b.slug}.jpg`, mode: '100644', type: 'blob', sha: await blobOf(sm.bytes) });
+  }
+  prog($('prog3'), '目次を作り直して公開しています', 1, 1);
+  await commitTree(files, `Re-pick journey: ${b.title} (${b.slug})`, trips => {
+    const t = trips.find(x => x.slug === b.slug);
+    Object.assign(t, { title: b.title, text: b.text, start: b.start, end: b.end, cover: coverSrc,
+                       photos: kept.map(p => ({ src: p.src, w: p.w, h: p.h })) });
+  });
+  log(`${kept.length} 枚に選び直しました。1〜2分でサイトに出ます`);
+  $('seeIt').href = `https://koheioue.github.io/trip.html?t=${b.slug}`; $('seeIt').classList.remove('hidden');
+  listTrips();
+}
+
 async function publishFromPhone(b) {
   const lines = [];
   const log = s => { lines.push(`${new Date().toTimeString().slice(0, 8)}  ${s}`); $('log3').textContent = lines.join('\n'); };
@@ -413,6 +485,7 @@ async function publishFromPhone(b) {
       TOKEN = await unseal($('pass').value);
       await checkKey();
     }
+    if (b.edit) return await repickFromPhone(b, log);
     if (await gh(`/contents/content/${b.slug}.txt?ref=${BRANCH}`, { ok404: true }))
       throw new Error(`「${b.slug}」はもうあります。URL 用の名前を変えてください`);
 
