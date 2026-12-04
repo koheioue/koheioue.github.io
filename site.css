@@ -109,6 +109,7 @@ html.lockj .home .cover { scroll-snap-align: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .home .cover img { transform: none; opacity: 1; } }
 
 .photos img.reveal { transform: none; }
+.home .yearrow.reveal { transform: none; }
 
 .about { padding: calc(56px + 10vh) 8vw 12vh 22vw; max-width: calc(22vw + 760px); font-size: 14px; line-height: 1.8; }
 .about h1 { font-family: var(--display); font-weight: 400; font-size: 16px; margin-bottom: 14px; color: #e8e8e8; }

@@ -106,12 +106,17 @@
     let touching = false, wheeling = 0, gliding = null;
     const lock = on => root.classList.toggle('lockj', on);
     const nosnap = on => root.classList.toggle('nosnap', on);
+    let lockTimer;
     function onScroll() {
       const y = scrollY, j = jTop();
       if (gliding !== null) { if (Math.abs(y - gliding) <= 2) { gliding = null; nosnap(pinching() || pinched); } else return; }
-      if (y >= j - 2) lock(true);
-      else if (y <= 2) lock(false);
-      else if ((touching || Date.now() - wheeling < 200) && y < j * 0.35) lock(false);
+      if ((touching || Date.now() - wheeling < 200) && y < j * 0.35) lock(false);
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => {
+        if (touching) return;
+        const y = scrollY, j = jTop();
+        if (y >= j - 2) lock(true); else if (y <= 2) lock(false);
+      }, 220);
     }
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('touchstart', e => {
@@ -120,7 +125,7 @@
       else if (!zoomed() && Date.now() > pinchUntil && pinched) { pinched = false; nosnap(false); }
     }, { passive: true });
     addEventListener('touchmove', e => { if (e.touches.length > 1) nosnap(true); }, { passive: true });
-    addEventListener('touchend', e => { touching = e.touches.length > 0; }, { passive: true });
+    addEventListener('touchend', e => { touching = e.touches.length > 0; if (!touching) onScroll(); }, { passive: true });
     addEventListener('touchcancel', e => { touching = e.touches.length > 0; }, { passive: true });
     if (vv) vv.addEventListener('resize', () => { if (pinched) nosnap(true); });
     const glide = to => { gliding = to; nosnap(true); lock(to > 0); scrollTo({ top: to, behavior: 'smooth' }); setTimeout(() => { if (gliding === to) { gliding = null; nosnap(pinching() || pinched); } }, 1500); };
