@@ -114,9 +114,8 @@
       else if ((touching || Date.now() - wheeling < 200) && y < j * 0.35) lock(false);
     }
     addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('wheel', () => { wheeling = Date.now(); gliding = null; }, { passive: true });
     addEventListener('touchstart', e => {
-      touching = true; gliding = null;
+      touching = true; gliding = null; root.classList.remove('wheelmode');
       if (e.touches.length > 1) nosnap(true);
       else if (!zoomed() && Date.now() > pinchUntil && pinched) { pinched = false; nosnap(false); }
     }, { passive: true });
@@ -126,6 +125,31 @@
     if (vv) vv.addEventListener('resize', () => { if (pinched) nosnap(true); });
     const glide = to => { gliding = to; nosnap(true); lock(to > 0); scrollTo({ top: to, behavior: 'smooth' }); setTimeout(() => { if (gliding === to) { gliding = null; nosnap(pinching() || pinched); } }, 1500); };
     onScroll();
+
+    let swallowUntil = 0, upAcc = 0, upAt = 0;
+    addEventListener('wheel', e => {
+      if (e.ctrlKey) return;
+      wheeling = Date.now(); root.classList.add('wheelmode');
+      const y = scrollY, j = jTop(), now = Date.now();
+      const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      if (now < swallowUntil) { if (y < j + 4) e.preventDefault(); return; }
+      if (y < j - 2) {
+        e.preventDefault();
+        if (d > 0) { glide(j); swallowUntil = now + 900; }
+        else if (d < 0 && y > 2) { glide(0); swallowUntil = now + 900; }
+        return;
+      }
+      if (y <= j + 4 && d < 0) {
+        e.preventDefault();
+        if (now - upAt > 300) upAcc = 0;
+        upAt = now; upAcc -= d;
+        if (upAcc > 260) { upAcc = 0; glide(0); swallowUntil = now + 900; }
+        return;
+      }
+      if (d < 0 && y + d < j) {
+        e.preventDefault(); scrollTo({ top: j, behavior: 'instant' }); upAcc = 0; swallowUntil = now + 700;
+      }
+    }, { passive: false });
 
     document.querySelector('.side .who').addEventListener('click', e => {
       e.preventDefault(); history.replaceState(null, '', location.pathname); glide(0);

@@ -93,7 +93,7 @@ footer { padding: 40px 28px 60px; display: flex; justify-content: space-between;
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 
 html:has(body.home) { scroll-snap-type: y mandatory; scroll-padding-top: 56px; scroll-behavior: smooth; }
-html.nosnap { scroll-snap-type: none !important; }
+html.nosnap, html.wheelmode { scroll-snap-type: none !important; }
 .home .cover { scroll-snap-align: start; }
 html.lockj .home .cover { scroll-snap-align: none; }
 .home #journeys { scroll-snap-align: start; scroll-margin-top: calc(24px - 10vh); }
