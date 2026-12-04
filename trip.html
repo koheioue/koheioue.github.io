@@ -28,7 +28,6 @@
         <h1>${esc(t.title)}</h1>
         <div>
           <div class="meta">
-            <span class="data">${t.start.slice(0, 4)} — No.${String(T.filter(x => x.start.slice(0, 4) === t.start.slice(0, 4) && x.start <= t.start && (x.start < t.start || x.slug <= t.slug)).length).padStart(2, '0')}</span>
             <span class="data">${fmtRange(t.start, t.end)}</span>
           </div>
           <p class="lead">${esc(t.text)}</p>
