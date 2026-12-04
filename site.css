@@ -4,7 +4,8 @@
   --latin: 'Newsreader';
   --display: var(--latin), 'Noto Serif JP', serif;
   --body: var(--latin), 'Noto Serif JP', serif;
-  --data: var(--latin), 'Noto Serif JP', serif;
+  --data: 'Barlow Condensed', 'Noto Sans JP', sans-serif;
+  --cond: 'Barlow Condensed', 'Noto Sans JP', sans-serif;
   --display-weight: 300; --display-track: -0.01em;
   --edge: 'Barlow Condensed', 'Noto Sans JP', sans-serif;
   --amber: #f2a531;
@@ -16,10 +17,10 @@ body { font-family: var(--body); font-weight: 300; font-size: 15px; line-height:
 a { color: inherit; text-decoration: none; }
 img { display: block; }
 
-.data { font-family: var(--data); font-size: 12px; letter-spacing: .06em; color: #8a8a8a; text-transform: uppercase; }
+.data { font-family: var(--data); font-weight: 400; font-size: 13px; letter-spacing: .08em; color: #8a8a8a; text-transform: uppercase; }
 
 .side { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 20; display: flex; align-items: center; gap: 28px;
-  padding: 0 28px; background: #000; font-family: var(--display); font-size: 14px; line-height: 1; color: #9a9a9a; }
+  padding: 0 28px; background: #000; font-family: var(--cond); font-weight: 400; font-size: 15px; letter-spacing: .04em; line-height: 1; color: #9a9a9a; }
 .side .who { color: #e8e8e8; margin-right: auto; }
 .side a:hover { color: #fff; }
 .cover { height: 100vh; height: 100svh; display: flex; align-items: center; justify-content: center;
@@ -32,7 +33,7 @@ img { display: block; }
 .index { padding: 16vh 0 8vh 28px; }
 .yearrow { margin-bottom: 8vh; }
 .rowhead { display: flex; justify-content: space-between; align-items: flex-end; padding-right: 28px; margin-bottom: 16px; }
-.year { font-family: var(--display); font-weight: 300; font-size: clamp(36px, 4vw, 72px); line-height: .9; letter-spacing: -0.02em; color: #fff; }
+.year { font-family: var(--cond); font-weight: 200; font-size: clamp(46px, 5vw, 84px); line-height: .85; letter-spacing: .01em; color: #f0f0f0; }
 .arrows { display: flex; gap: 8px; }
 .arrows button { width: 36px; height: 36px; border: 1px solid #333; background: none; color: #bbb; border-radius: 50%; cursor: pointer; font-size: 14px; }
 .arrows button:hover { border-color: #fff; color: #fff; }
@@ -63,7 +64,7 @@ img { display: block; }
   .index { padding: 10vh 0 6vh 16px; }
   .yearrow { margin-bottom: 5vh; }
   .rowhead { padding-right: 16px; margin-bottom: 12px; }
-  .year { font-size: 36px; }
+  .year { font-size: 46px; }
   .arrows { display: none; }
   .film { --fh: var(--fh-fit, 150px); }
 }
@@ -112,19 +113,19 @@ html.lockj .home .cover { scroll-snap-align: none; }
 .home .yearrow.reveal { transform: none; }
 
 .about { padding: calc(56px + 10vh) 8vw 12vh 22vw; max-width: calc(22vw + 760px); font-size: 14px; line-height: 1.8; }
-.about h1 { font-family: var(--display); font-weight: 400; font-size: 16px; margin-bottom: 14px; color: #e8e8e8; }
+.about h1 { font-family: var(--cond); font-weight: 400; font-size: 18px; letter-spacing: .04em; margin-bottom: 14px; color: #e8e8e8; }
 .about p { color: #bdbdbd; }
 .about-intro img { width: 280px; max-width: 100%; height: auto; margin-top: 32px; }
 .about-list { margin-top: 10vh; }
-.about h2 { font-family: var(--display); font-weight: 400; font-size: 14px; color: #8a8a8a; margin-bottom: 18px; }
+.about h2 { font-family: var(--cond); font-weight: 400; font-size: 15px; letter-spacing: .04em; color: #8a8a8a; margin-bottom: 18px; }
 .about .yr { display: grid; grid-template-columns: 64px 1fr; gap: 0 16px; margin-bottom: 18px; }
-.about .y { color: #8a8a8a; }
+.about .y { color: #8a8a8a; font-family: var(--cond); font-size: 15px; letter-spacing: .04em; }
 .about ul { list-style: none; }
 .about li a { color: #cfcfcf; }
 .about li a:hover { color: #fff; }
 .about li a:hover .t2 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .about li a { display: grid; grid-template-columns: 92px 1fr; }
-.about li .d { color: #8a8a8a; font-variant-numeric: tabular-nums; }
+.about li .d { color: #8a8a8a; font-family: var(--cond); font-size: 14px; letter-spacing: .04em; }
 @media (max-width: 760px) {
   .about { padding: 96px 16px 48px; font-size: 13px; }
   .about-intro img { width: 200px; }
