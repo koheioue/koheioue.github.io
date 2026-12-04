@@ -73,10 +73,9 @@
       const foot = F ? F.offsetHeight : 0, rows = J.querySelectorAll('.film').length, vh = viewH();
       const over = J.offsetTop + J.offsetHeight + foot - vh - snapY();
       if (over > 0) {
-        if (touch) return;
         const fh = J.querySelector('.film .frame') ? J.querySelector('.film .frame').offsetHeight : 0;
         const nf = fh - Math.ceil(over / Math.max(rows, 1));
-        if (!rows || nf < Math.max(110, fh * 0.55)) return;
+        if (!rows || nf < Math.max(touch ? 90 : 110, fh * 0.55)) return;
         root.style.setProperty('--fh-fit', nf + 'px');
       }
       const need = vh + snapY() - J.offsetTop - foot;

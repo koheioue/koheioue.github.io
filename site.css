@@ -172,3 +172,10 @@ footer { border-top: 1px solid var(--line); }
   .trip-head { padding: calc(56px + 6vh) 16px 5vh; }
   .trip-head h1 { font-size: var(--s4); }
 }
+
+@media (max-width: 760px) {
+  .home .yearrow { margin-bottom: 28px; }
+  .home .yearrow:last-child { margin-bottom: 0; }
+  .home .index { padding-bottom: 16px; }
+  .home footer { padding-top: 14px; padding-bottom: 18px; }
+}
