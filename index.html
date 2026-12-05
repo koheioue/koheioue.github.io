@@ -77,18 +77,29 @@
       if (J.offsetHeight < need) J.style.minHeight = Math.ceil(need) + 1 + 'px';
     };
     fit(true); addEventListener('resize', () => fit()); addEventListener('load', () => fit(true));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    let userMoved = false;
+    ['touchstart', 'wheel', 'keydown'].forEach(t => addEventListener(t, () => { userMoved = true; }, { passive: true }));
     const restore = () => {
       if (location.hash !== '#journeys') return;
-      const root = document.documentElement, prev = root.style.scrollBehavior;
-      root.style.scrollBehavior = 'auto';
-      scrollTo(0, snapY());
-      root.style.scrollBehavior = prev;
+      const root = document.documentElement;
+      const go = () => {
+        if (userMoved) return;
+        root.classList.add('nosnap', 'lockj');
+        root.style.scrollBehavior = 'auto'; scrollTo(0, snapY()); root.style.scrollBehavior = '';
+        dispatchEvent(new Event('scroll'));
+      };
+      const release = () => { go(); setTimeout(() => { go(); root.classList.remove('nosnap'); }, 60); };
+      go();
       const saved = JSON.parse(sessionStorage.getItem('strips') || '[]');
       strips().forEach((s, i) => { if (saved[i]) s.scrollLeft = saved[i]; });
-      dispatchEvent(new Event('scroll'));
+      requestAnimationFrame(go);
+      if (document.fonts) document.fonts.ready.then(go);
+      if (document.readyState === 'complete') setTimeout(release, 0);
+      else { addEventListener('load', release, { once: true }); setTimeout(() => root.classList.remove('nosnap'), 2500); }
     };
     restore();
-    addEventListener('pageshow', restore);
+    addEventListener('pageshow', e => { if (e.persisted) { userMoved = false; restore(); } });
 
     const vv = window.visualViewport;
     let pinchUntil = 0, lastScale = vv ? vv.scale : 1, pinched = false;
