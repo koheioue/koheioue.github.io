@@ -200,10 +200,10 @@
     }, { passive: true });
 
     document.querySelector('.side .who').addEventListener('click', e => {
-      e.preventDefault(); history.replaceState(null, '', location.pathname); glide(0);
+      e.preventDefault(); history.replaceState(null, '', location.pathname); animateTo(0, 700);
     });
     document.querySelector('.side a[href="#journeys"]').addEventListener('click', e => {
-      e.preventDefault(); glide(jTop());
+      e.preventDefault(); animateTo(jTop(), 700);
     });
   </script>
 </body>
