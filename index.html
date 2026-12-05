@@ -159,6 +159,46 @@
       }
     }, { passive: false });
 
+    let anim = null, drag = null;
+    const animateTo = (to, dur = 560) => {
+      cancelAnimationFrame(anim); nosnap(true); root.style.scrollBehavior = 'auto';
+      const from = scrollY, t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        scrollTo({ top: from + (to - from) * e, behavior: 'instant' });
+        if (k < 1) { anim = requestAnimationFrame(step); return; }
+        anim = null; root.style.scrollBehavior = ''; lock(to > 0); nosnap(pinching() || pinched);
+      };
+      anim = requestAnimationFrame(step);
+    };
+    addEventListener('touchstart', e => {
+      drag = null;
+      if (e.touches.length !== 1 || zoomed()) return;
+      if (anim) { cancelAnimationFrame(anim); anim = null; root.style.scrollBehavior = ''; }
+      const S = jTop(), y = scrollY, cy = e.touches[0].clientY;
+      if (y < S - 8) drag = { mode: 'cover', y0: cy, s0: y, last: cy, t: performance.now(), v: 0 };
+      else if (y <= S + 8) drag = { mode: 'edge', y0: cy, s0: S, last: cy, t: performance.now(), v: 0, armed: false };
+    }, { passive: true });
+    addEventListener('touchmove', e => {
+      if (!drag) return;
+      if (e.touches.length !== 1) { drag = null; return; }
+      const cy = e.touches[0].clientY, dy = drag.y0 - cy, S = jTop(), now = performance.now();
+      drag.v = (drag.last - cy) / Math.max(1, now - drag.t); drag.last = cy; drag.t = now;
+      if (drag.mode === 'cover') {
+        e.preventDefault(); nosnap(true);
+        scrollTo({ top: Math.max(0, Math.min(S, drag.s0 + dy)), behavior: 'instant' });
+      } else if (dy < 0 || drag.armed) {
+        e.preventDefault(); nosnap(true); drag.armed = true;
+        scrollTo({ top: Math.max(0, Math.min(S, S + Math.min(0, dy) * 0.7)), behavior: 'instant' });
+      } else drag = null;
+    }, { passive: false });
+    addEventListener('touchend', e => {
+      if (!drag || e.touches.length) return;
+      const d = drag, S = jTop(), y = scrollY; drag = null;
+      if (d.mode === 'cover') animateTo(d.v < -0.3 ? 0 : (d.v > 0.2 || y > S * 0.12) ? S : 0);
+      else if (d.armed) animateTo(d.v < -0.8 || y < S * 0.7 ? 0 : S);
+    }, { passive: true });
+
     document.querySelector('.side .who').addEventListener('click', e => {
       e.preventDefault(); history.replaceState(null, '', location.pathname); glide(0);
     });
