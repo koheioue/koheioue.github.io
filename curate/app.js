@@ -2,7 +2,7 @@
 const REPO = 'koheioue/koheioue.github.io', BRANCH = 'main', KEY = 'curate.githubKey.sealed';
 const $ = id => document.getElementById(id);
 let MODE = 'mac';
-let photos = [], i = 0, sel = {}, cover = null, EDIT = null;
+let photos = [], i = 0, sel = {}, cover = null, EDIT = null, edits = {};
 const MAX = 15;
 const keptIds = () => photos.map(p => p.id).filter(id => sel[id] === 'keep');
 $('keyArea').addEventListener('submit', e => e.preventDefault());
@@ -29,7 +29,7 @@ const MEMO = 'curate.mac';
 const sig = () => photos.length + ':' + (photos[0] && photos[0].pid);
 setInterval(() => {
   if (MODE !== 'mac' || !photos.length || EDIT) return;
-  localStorage.setItem(MEMO, JSON.stringify({ sig: sig(), sel, cover, i,
+  localStorage.setItem(MEMO, JSON.stringify({ sig: sig(), sel, cover, i, edits,
     f: Object.fromEntries(['start', 'end', 'title', 'text', 'd1', 'd2', 'slug'].map(k => [k, $(k).value])) }));
 }, 1000);
 async function resume() {
@@ -39,7 +39,7 @@ async function resume() {
   photos = s.photos;
   const m = JSON.parse(localStorage.getItem(MEMO) || 'null');
   if (m && m.sig === sig()) {
-    sel = m.sel || {}; cover = m.cover; i = Math.min(m.i || 0, photos.length - 1);
+    sel = m.sel || {}; cover = m.cover; edits = m.edits || {}; i = Math.min(m.i || 0, photos.length - 1);
     Object.entries(m.f).forEach(([k, v]) => { $(k).value = v; });
   } else {
     $('d1').value = photos[0].taken.slice(0, 10); $('d2').value = photos.at(-1).taken.slice(0, 10);
@@ -73,7 +73,7 @@ $('gather').onclick = async () => {
   await post('/api/gather', { start, end });
   const s = await follow($('log1'), $('prog1'));
   $('gather').disabled = false;
-  photos = s.photos; i = 0; sel = {}; EDIT = null;
+  photos = s.photos; i = 0; sel = {}; EDIT = null; edits = {};
   if (!photos.length) return;
   begin(start, end);
 };
@@ -83,7 +83,7 @@ $('pick').onchange = async e => {
   if (!files.length) return;
   $('pickBtn').classList.add('disabled');
   photos.forEach(p => URL.revokeObjectURL(p.url));
-  photos = []; i = 0; sel = {}; EDIT = null;
+  photos = []; i = 0; sel = {}; EDIT = null; edits = {};
   for (const [k, f] of files.entries()) {
     prog($('prog1p'), '写真を読んでいます', k, files.length);
     try {
@@ -139,7 +139,9 @@ function renderDeck() {
   const st = p && sel[p.id];
   $('deck').innerHTML = p ? `<div class="card" id="card"><img src="${thumb(p.id)}" alt="">
     ${st ? `<span class="badge ${st}">${st === 'keep' ? '使う' : '使わない'}</span>` : ''}
+    ${isEdited(edits[p.id]) ? '<span class="edited">✎</span>' : ''}
     <span class="stamp keep" id="sk">使う</span><span class="stamp skip" id="ss">使わない</span></div>` : '';
+  $('editBtn').classList.toggle('hidden', !p || !!EDIT);
   [photos[i + 1], photos[i - 1]].forEach(q => { if (q) new Image().src = thumb(q.id); });
   $('prev').disabled = i <= 0; $('next').disabled = i >= photos.length - 1;
   if (p) drag($('card'));
@@ -164,7 +166,7 @@ $('toggleView').onclick = () => {
 };
 function renderGrid() {
   $('pickgrid').innerHTML = photos.map((p, k) => `<figure data-k="${k}" class="${sel[p.id] || ''}">
-    <img src="${thumb(p.id)}" loading="lazy" alt=""><span class="n">${k + 1}</span><span class="open" data-open="${k}">⤢</span></figure>`).join('');
+    <img src="${thumb(p.id)}" loading="lazy" alt=""><span class="n">${k + 1}</span>${isEdited(edits[p.id]) ? '<span class="edited">✎</span>' : ''}<span class="open" data-open="${k}">⤢</span></figure>`).join('');
 }
 
 let pressT, px, py;
@@ -223,7 +225,8 @@ $('grid').onclick = e => {
 
 async function finish(push) {
   const body = { start: $('d1').value, end: $('d2').value || $('d1').value, title: oneLine($('title').value), text: oneLine($('text').value),
-                 slug: $('slug').value.trim(), keep: keptIds(), cover, push };
+                 slug: $('slug').value.trim(), keep: keptIds(), cover, push,
+                 edits: Object.fromEntries(keptIds().filter(id => isEdited(edits[id])).map(id => [id, edits[id]])) };
   if (!body.title) return alert('タイトルを書いてください');
   if (!body.start) return alert('日付を入れてください');
   if (body.end < body.start) return alert('おわりの日が、はじまりの日より前になっています');
@@ -321,12 +324,13 @@ function scaleTo(src, edge, colorSpace) {
 const toJpeg = (c, q) => new Promise((ok, ng) => c.toBlob(b => (b ? ok(b) : ng(new Error('JPEG にできませんでした'))), 'image/jpeg', q));
 const hasICC = u8 => { const s = new TextDecoder('latin1').decode(u8.subarray(0, 65536)); return s.includes('ICC_PROFILE'); };
 
-async function render(f, edge, q) {
+async function render(f, edge, q, edit) {
   const bmp = await decode(f);
   try {
     const spaces = matchMedia('(color-gamut: p3)').matches ? ['display-p3', 'srgb'] : ['srgb'];
     for (const cs of spaces) {
-      const c = scaleTo(bmp, edge, cs);
+      let c = scaleTo(bmp, edge, cs);
+      if (isEdited(edit)) { const e = applyEdit(bmp, c.width, c.height, edit, cs); c.width = c.height = 0; c = e; }
       const blob = await toJpeg(c, q), w = c.width, h = c.height;
       c.width = c.height = 0;
       if (cs === 'display-p3' && !hasICC(new Uint8Array(await blob.slice(0, 65536).arrayBuffer()))) continue;
@@ -369,8 +373,8 @@ function sign(u8, year) {
   let k = 0; parts.forEach(p => { out.set(p, k); k += p.length; });
   return out;
 }
-async function signedJpeg(f, edge, year, q = QUALITY) {
-  const r = await render(f, edge, q);
+async function signedJpeg(f, edge, year, q = QUALITY, edit) {
+  const r = await render(f, edge, q, edit);
   return { bytes: sign(new Uint8Array(await r.blob.arrayBuffer()), year), w: r.w, h: r.h };
 }
 
@@ -518,13 +522,13 @@ async function publishFromPhone(b) {
     for (const [k, p] of kept.entries()) {
       prog($('prog3'), '縮小・メタデータ削除・署名をして送っています', k, kept.length);
       const nn = String(k + 1).padStart(2, '0');
-      const out = await signedJpeg(p.file, LONG_EDGE, +p.taken.slice(0, 4));
+      const out = await signedJpeg(p.file, LONG_EDGE, +p.taken.slice(0, 4), QUALITY, edits[p.id]);
       tree.push({ path: `photos/${b.slug}/${nn}.jpg`, mode: '100644', type: 'blob', sha: await blobOf(out.bytes) });
       list.push({ src: `photos/${b.slug}/${nn}.jpg`, w: out.w, h: out.h });
     }
     const coverNo = b.keep.indexOf(b.cover) + 1 || 1, nn = String(coverNo).padStart(2, '0');
     prog($('prog3'), '目次用の表紙を作っています', kept.length, kept.length);
-    const sm = await signedJpeg(kept[coverNo - 1].file, COVER_EDGE, +b.start.slice(0, 4), COVER_QUALITY);
+    const sm = await signedJpeg(kept[coverNo - 1].file, COVER_EDGE, +b.start.slice(0, 4), COVER_QUALITY, edits[kept[coverNo - 1].id]);
     tree.push({ path: `covers/${b.slug}.jpg`, mode: '100644', type: 'blob', sha: await blobOf(sm.bytes) });
     const date = b.start === b.end ? b.start : `${b.start} ~ ${b.end}`;
     tree.push({ path: `content/${b.slug}.txt`, mode: '100644', type: 'blob',
@@ -559,3 +563,63 @@ async function publishFromPhone(b) {
     keyUI();
   }
 }
+
+const isEdited = e => !!e && (Math.abs(e.a || 0) >= 0.05 || (e.z || 1) > 1.001);
+const coverScale = (a, w, h) => { const r = Math.abs(a) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return Math.max((w * c + h * s) / w, (w * s + h * c) / h); };
+function editGeometry(e, w, h) {
+  const c = coverScale(e.a || 0, w, h), S = c * (e.z || 1), slack = (S - c) * 0.9;
+  return { S, rad: (e.a || 0) * Math.PI / 180, tx: (e.x || 0) * slack * w / 2, ty: (e.y || 0) * slack * h / 2 };
+}
+function applyEdit(src, w, h, e, cs) {
+  const big = Math.max(src.width / w, src.height / h) > 2;
+  const base = big ? scaleTo(src, Math.max(w, h) * 2, cs) : src;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const x = out.getContext('2d', { colorSpace: cs }); x.imageSmoothingQuality = 'high';
+  const g = editGeometry(e, w, h);
+  x.translate(w / 2 + g.tx, h / 2 + g.ty); x.rotate(g.rad); x.scale(g.S, g.S);
+  x.drawImage(base, -w / 2, -h / 2, w, h);
+  if (big) base.width = base.height = 0;
+  return out;
+}
+
+let ed = null;
+function edPaint() {
+  const f = $('edFrame'), img = $('edImg'), e = ed.e;
+  const g = editGeometry(e, f.clientWidth, f.clientHeight);
+  img.style.transform = `translate(${g.tx}px, ${g.ty}px) rotate(${e.a}deg) scale(${g.S})`;
+  $('edAVal').textContent = `${e.a > 0 ? '+' : ''}${e.a.toFixed(1)}°`; $('edZVal').textContent = `${Math.round(e.z * 100)}%`;
+  $('edA').value = e.a; $('edZ').value = e.z;
+}
+function edSize() {
+  const img = $('edImg'), f = $('edFrame'); if (!img.naturalWidth) return;
+  const ar = img.naturalWidth / img.naturalHeight, maxH = innerHeight * 0.58, maxW = Math.min(innerWidth - 32, 900);
+  const w = Math.min(maxW, maxH * ar); f.style.width = w + 'px'; f.style.height = w / ar + 'px'; edPaint();
+}
+$('editBtn').onclick = () => {
+  const p = photos[i]; if (!p || EDIT) return;
+  ed = { id: p.id, e: Object.assign({ a: 0, z: 1, x: 0, y: 0 }, edits[p.id] || {}) };
+  const img = $('edImg'); img.onload = edSize; img.src = thumb(p.id);
+  $('editor').classList.remove('hidden'); if (img.complete) edSize();
+};
+$('edA').oninput = () => { ed.e.a = +$('edA').value; edPaint(); };
+$('edZ').oninput = () => { ed.e.z = +$('edZ').value; if (ed.e.z <= 1.001) ed.e.x = ed.e.y = 0; edPaint(); };
+$('edReset').onclick = () => { ed.e = { a: 0, z: 1, x: 0, y: 0 }; edPaint(); };
+$('edDone').onclick = () => {
+  if (isEdited(ed.e)) edits[ed.id] = ed.e; else delete edits[ed.id];
+  $('editor').classList.add('hidden'); ed = null; renderDeck();
+};
+addEventListener('resize', () => { if (ed) edSize(); });
+(() => {
+  const f = $('edFrame'); let p0 = null;
+  f.addEventListener('pointerdown', e => { if (!ed) return; p0 = { x: e.clientX, y: e.clientY, ex: ed.e.x, ey: ed.e.y }; f.setPointerCapture(e.pointerId); });
+  f.addEventListener('pointermove', e => {
+    if (!p0 || !ed) return;
+    const w = f.clientWidth, h = f.clientHeight, c = coverScale(ed.e.a, w, h), slack = (c * ed.e.z - c) * 0.9;
+    if (slack <= 0) return;
+    ed.e.x = Math.max(-1, Math.min(1, p0.ex + (e.clientX - p0.x) / (slack * w / 2)));
+    ed.e.y = Math.max(-1, Math.min(1, p0.ey + (e.clientY - p0.y) / (slack * h / 2)));
+    edPaint();
+  });
+  const end = () => { p0 = null; };
+  f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end);
+})();
