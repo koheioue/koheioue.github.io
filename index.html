@@ -136,7 +136,7 @@
     addEventListener('touchstart', e => {
       touching = true; gliding = null; root.classList.remove('wheelmode');
       if (e.touches.length > 1) nosnap(true);
-      else if (!zoomed() && Date.now() > pinchUntil && pinched) { pinched = false; nosnap(false); }
+      else if (!zoomed() && Date.now() > pinchUntil && pinched) { pinched = false; nosnap(false); root.classList.add('catchup'); setTimeout(() => root.classList.remove('catchup'), 400); }
     }, { passive: true });
     addEventListener('touchmove', e => { if (e.touches.length > 1) nosnap(true); }, { passive: true });
     addEventListener('touchend', e => { touching = e.touches.length > 0; if (!touching) onScroll(); }, { passive: true });
@@ -145,29 +145,22 @@
     const glide = to => { gliding = to; nosnap(true); lock(to > 0); scrollTo({ top: to, behavior: 'smooth' }); setTimeout(() => { if (gliding === to) { gliding = null; nosnap(pinching() || pinched); } }, 1500); };
     onScroll();
 
-    let swallowUntil = 0, upAcc = 0, upAt = 0;
+    let swallowUntil = 0, pulling = false, wheelEnd = null;
     addEventListener('wheel', e => {
       if (e.ctrlKey) return;
       wheeling = Date.now(); root.classList.add('wheelmode');
       const y = scrollY, j = jTop(), now = Date.now();
       const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-      if (now < swallowUntil) { if (y < j + 4) e.preventDefault(); return; }
-      if (y < j - 2) {
-        e.preventDefault();
-        if (d > 0) { glide(j); swallowUntil = now + 900; }
-        else if (d < 0 && y > 2) { glide(0); swallowUntil = now + 900; }
+      if (anim || now < swallowUntil) { if (y < j + 4) e.preventDefault(); return; }
+      if (y < j - 1 && d > 0 && !pulling) { e.preventDefault(); animateTo(j, 650); swallowUntil = now + 700; return; }
+      if (y < j - 1 || (d < 0 && y <= j + 1)) {
+        e.preventDefault(); pulling = true; nosnap(true);
+        scrollTo({ top: Math.max(0, Math.min(j, y + d * 0.35)), behavior: 'instant' });
+        clearTimeout(wheelEnd);
+        wheelEnd = setTimeout(() => { pulling = false; animateTo(scrollY < j * 0.7 ? 0 : j, 600); swallowUntil = Date.now() + 650; }, 140);
         return;
       }
-      if (y <= j + 4 && d < 0) {
-        e.preventDefault();
-        if (now - upAt > 300) upAcc = 0;
-        upAt = now; upAcc -= d;
-        if (upAcc > 260) { upAcc = 0; glide(0); swallowUntil = now + 900; }
-        return;
-      }
-      if (d < 0 && y + d < j) {
-        e.preventDefault(); scrollTo({ top: j, behavior: 'instant' }); upAcc = 0; swallowUntil = now + 700;
-      }
+      if (d < 0 && y + d < j) { e.preventDefault(); scrollTo({ top: j, behavior: 'instant' }); swallowUntil = now + 400; }
     }, { passive: false });
 
     let anim = null, drag = null;
