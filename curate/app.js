@@ -254,7 +254,7 @@ async function finish(push) {
 $('save').onclick = () => finish(false);
 $('publish').onclick = () => finish(true);
 
-const AUTHOR = 'Kohei Oue', LONG_EDGE = 3840, COVER_EDGE = 1200, QUALITY = .92;
+const AUTHOR = 'Kohei Oue', LONG_EDGE = 3840, COVER_EDGE = 720, QUALITY = .92, COVER_QUALITY = .8;
 const rights = y => `Copyright ${y} ${AUTHOR}. All rights reserved. Not licensed for AI/ML training or data mining.`;
 const xmp = y => `<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
@@ -369,8 +369,8 @@ function sign(u8, year) {
   let k = 0; parts.forEach(p => { out.set(p, k); k += p.length; });
   return out;
 }
-async function signedJpeg(f, edge, year) {
-  const r = await render(f, edge, QUALITY);
+async function signedJpeg(f, edge, year, q = QUALITY) {
+  const r = await render(f, edge, q);
   return { bytes: sign(new Uint8Array(await r.blob.arrayBuffer()), year), w: r.w, h: r.h };
 }
 
@@ -477,7 +477,7 @@ async function repickFromPhone(b, log) {
   if (coverSrc !== old.cover) {
     prog($('prog3'), '目次用の表紙を作っています', 0, 1);
     const blob = await fetch(SITE + coverSrc).then(r => r.blob());
-    const sm = await signedJpeg(new File([blob], 'cover.jpg', { type: 'image/jpeg' }), COVER_EDGE, +b.start.slice(0, 4));
+    const sm = await signedJpeg(new File([blob], 'cover.jpg', { type: 'image/jpeg' }), COVER_EDGE, +b.start.slice(0, 4), COVER_QUALITY);
     files.push({ path: `covers/${b.slug}.jpg`, mode: '100644', type: 'blob', sha: await blobOf(sm.bytes) });
   }
   prog($('prog3'), '目次を作り直して公開しています', 1, 1);
@@ -524,7 +524,7 @@ async function publishFromPhone(b) {
     }
     const coverNo = b.keep.indexOf(b.cover) + 1 || 1, nn = String(coverNo).padStart(2, '0');
     prog($('prog3'), '目次用の表紙を作っています', kept.length, kept.length);
-    const sm = await signedJpeg(kept[coverNo - 1].file, COVER_EDGE, +b.start.slice(0, 4));
+    const sm = await signedJpeg(kept[coverNo - 1].file, COVER_EDGE, +b.start.slice(0, 4), COVER_QUALITY);
     tree.push({ path: `covers/${b.slug}.jpg`, mode: '100644', type: 'blob', sha: await blobOf(sm.bytes) });
     const date = b.start === b.end ? b.start : `${b.start} ~ ${b.end}`;
     tree.push({ path: `content/${b.slug}.txt`, mode: '100644', type: 'blob',
